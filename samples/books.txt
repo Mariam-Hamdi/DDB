@@ -1,0 +1,5 @@
+Distributed systems are easier to understand when the workload is visible.
+This sample file lets the map reduce endpoint split text into multiple chunks.
+Go routines and channels help coordinate parallel workers and aggregation.
+Replication keeps data available across nodes when one worker is unavailable.
+Fault tolerance depends on heartbeat checks and promotion of the next replica.

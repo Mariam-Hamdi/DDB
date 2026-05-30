@@ -1,0 +1,175 @@
+services:
+  mysql-master:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "3310:3306"
+
+  mysql-worker-1:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "3306:3306"
+
+  mysql-worker-2:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "3307:3306"
+
+  mysql-worker-3:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "3308:3306"
+
+  mysql-worker-4:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "3309:3306"
+
+  gateway:
+    build:
+      context: ..
+      dockerfile: deployments/Dockerfile
+    command: ["gateway"]
+    environment:
+      NODE_ID: gateway-1
+      NODE_ROLE: gateway
+      PORT: 8000
+      REPLICATION_SECRET: distdb-secret
+      BONUS_WORKERS: python-worker|http://python-worker:8091|python;node-worker|http://node-worker:8092|node
+      CLUSTER_PEERS: master-1|http://master:8001|master|1;reducer-1|http://reducer:8002|reducer|2;worker-1|http://worker-1:8003|worker|3;worker-2|http://worker-2:8004|worker|4;worker-3|http://worker-3:8005|worker|5;worker-4|http://worker-4:8006|worker|6
+    ports:
+      - "8000:8000"
+    depends_on:
+      - master
+
+  master:
+    build:
+      context: ..
+      dockerfile: deployments/Dockerfile
+    command: ["master"]
+    environment:
+      NODE_ID: master-1
+      NODE_ROLE: master
+      PORT: 8001
+      MYSQL_DSN: root:root@tcp(mysql-master:3306)/mysql?parseTime=true&multiStatements=true
+      REPLICATION_SECRET: distdb-secret
+      BONUS_WORKERS: python-worker|http://python-worker:8091|python;node-worker|http://node-worker:8092|node
+      CLUSTER_PEERS: reducer-1|http://reducer:8002|reducer|2;worker-1|http://worker-1:8003|worker|3;worker-2|http://worker-2:8004|worker|4;worker-3|http://worker-3:8005|worker|5;worker-4|http://worker-4:8006|worker|6
+    ports:
+      - "8001:8001"
+    depends_on:
+      - mysql-master
+      - reducer
+      - python-worker
+      - node-worker
+
+  reducer:
+    build:
+      context: ..
+      dockerfile: deployments/Dockerfile
+    command: ["reducer"]
+    environment:
+      NODE_ID: reducer-1
+      NODE_ROLE: reducer
+      PORT: 8002
+      REPLICATION_SECRET: distdb-secret
+      CLUSTER_PEERS: master-1|http://master:8001|master|1;worker-1|http://worker-1:8003|worker|3;worker-2|http://worker-2:8004|worker|4;worker-3|http://worker-3:8005|worker|5;worker-4|http://worker-4:8006|worker|6
+    ports:
+      - "8002:8002"
+
+  worker-1:
+    build:
+      context: ..
+      dockerfile: deployments/Dockerfile
+    command: ["slave"]
+    environment:
+      NODE_ID: worker-1
+      NODE_ROLE: worker
+      PORT: 8003
+      MYSQL_DSN: root:root@tcp(mysql-worker-1:3306)/mysql?parseTime=true&multiStatements=true
+      REPLICATION_SECRET: distdb-secret
+      CLUSTER_PEERS: master-1|http://master:8001|master|1;reducer-1|http://reducer:8002|reducer|2;worker-2|http://worker-2:8004|worker|4;worker-3|http://worker-3:8005|worker|5;worker-4|http://worker-4:8006|worker|6
+    ports:
+      - "8003:8003"
+    depends_on:
+      - mysql-worker-1
+
+  worker-2:
+    build:
+      context: ..
+      dockerfile: deployments/Dockerfile
+    command: ["slave"]
+    environment:
+      NODE_ID: worker-2
+      NODE_ROLE: worker
+      PORT: 8004
+      MYSQL_DSN: root:root@tcp(mysql-worker-2:3306)/mysql?parseTime=true&multiStatements=true
+      REPLICATION_SECRET: distdb-secret
+      CLUSTER_PEERS: master-1|http://master:8001|master|1;reducer-1|http://reducer:8002|reducer|2;worker-1|http://worker-1:8003|worker|3;worker-3|http://worker-3:8005|worker|5;worker-4|http://worker-4:8006|worker|6
+    ports:
+      - "8004:8004"
+    depends_on:
+      - mysql-worker-2
+
+  worker-3:
+    build:
+      context: ..
+      dockerfile: deployments/Dockerfile
+    command: ["slave"]
+    environment:
+      NODE_ID: worker-3
+      NODE_ROLE: worker
+      PORT: 8005
+      MYSQL_DSN: root:root@tcp(mysql-worker-3:3306)/mysql?parseTime=true&multiStatements=true
+      REPLICATION_SECRET: distdb-secret
+      CLUSTER_PEERS: master-1|http://master:8001|master|1;reducer-1|http://reducer:8002|reducer|2;worker-1|http://worker-1:8003|worker|3;worker-2|http://worker-2:8004|worker|4;worker-4|http://worker-4:8006|worker|6
+    ports:
+      - "8005:8005"
+    depends_on:
+      - mysql-worker-3
+
+  worker-4:
+    build:
+      context: ..
+      dockerfile: deployments/Dockerfile
+    command: ["slave"]
+    environment:
+      NODE_ID: worker-4
+      NODE_ROLE: worker
+      PORT: 8006
+      MYSQL_DSN: root:root@tcp(mysql-worker-4:3306)/mysql?parseTime=true&multiStatements=true
+      REPLICATION_SECRET: distdb-secret
+      CLUSTER_PEERS: master-1|http://master:8001|master|1;reducer-1|http://reducer:8002|reducer|2;worker-1|http://worker-1:8003|worker|3;worker-2|http://worker-2:8004|worker|4;worker-3|http://worker-3:8005|worker|5
+    ports:
+      - "8006:8006"
+    depends_on:
+      - mysql-worker-4
+
+  python-worker:
+    build:
+      context: ..
+      dockerfile: bonus/python-worker/Dockerfile
+    environment:
+      PORT: 8091
+      REPLICATION_SECRET: distdb-secret
+    ports:
+      - "8091:8091"
+
+  node-worker:
+    build:
+      context: ..
+      dockerfile: bonus/node-worker/Dockerfile
+    environment:
+      PORT: 8092
+      REPLICATION_SECRET: distdb-secret
+    ports:
+      - "8092:8092"

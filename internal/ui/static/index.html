@@ -1,0 +1,727 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DistDB - Distributed Database System</title>
+
+  <style>
+    :root{
+      --bg:#f5f1eb;
+      --panel:rgba(255,255,255,.92);
+      --ink:#1e2d33;
+      --muted:#607076;
+      --line:rgba(0,0,0,.1);
+      --primary:#146c78;
+      --danger:#c94b4b;
+      --success:#1d8f57;
+      --warning:#d98a2b;
+      --info:#0066cc;
+      --shadow:0 15px 40px rgba(0,0,0,.1);
+      --radius:20px;
+    }
+
+    *{ box-sizing:border-box; }
+
+    body{
+      margin:0;
+      font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Georgia, serif;
+      color:var(--ink);
+      background:
+      radial-gradient(circle at top left, rgba(20,108,120,.2), transparent 30%),
+      radial-gradient(circle at bottom right, rgba(217,104,70,.15), transparent 35%),
+      linear-gradient(135deg,#f8f5ef,#eee5d9);
+      line-height:1.6;
+    }
+
+    .container{
+      max-width:1500px;
+      margin:auto;
+      padding:30px 20px;
+    }
+
+    .header{
+      text-align:center;
+      margin-bottom:40px;
+      padding:30px;
+    }
+
+    h1{
+      margin:0;
+      font-size:48px;
+      letter-spacing:-1px;
+      background:linear-gradient(135deg, var(--primary), #d96846);
+      -webkit-background-clip:text;
+      -webkit-text-fill-color:transparent;
+      background-clip:text;
+    }
+
+    .subtitle{
+      color:var(--muted);
+      margin-top:10px;
+      font-size:16px;
+    }
+
+    .panel{
+      background:var(--panel);
+      border:1px solid var(--line);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      backdrop-filter:blur(8px);
+    }
+
+    h2{ margin:0 0 16px; font-size:22px; }
+    h3{ margin:0 0 14px; font-size:18px; color:var(--primary); }
+    p{ margin:0 0 12px; color:var(--muted); }
+
+    .section-grid{
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(500px,1fr));
+      gap:24px;
+      margin-bottom:30px;
+    }
+
+    .section{
+      padding:28px;
+    }
+
+    .status-grid{
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+      gap:16px;
+      margin-bottom:30px;
+    }
+
+    .stat{
+      padding:24px;
+      text-align:center;
+      border-left:4px solid var(--primary);
+    }
+
+    .stat-number{
+      font-size:36px;
+      font-weight:bold;
+      color:var(--primary);
+      margin:0;
+    }
+
+    .stat-label{
+      color:var(--muted);
+      margin:8px 0 0;
+      font-size:14px;
+    }
+
+    input, textarea, select{
+      width:100%;
+      padding:12px 14px;
+      border:1px solid var(--line);
+      border-radius:12px;
+      font:inherit;
+      background:white;
+      margin-bottom:12px;
+      color:var(--ink);
+    }
+
+    input:focus, textarea:focus, select:focus{
+      outline:none;
+      border-color:var(--primary);
+      box-shadow:0 0 0 3px rgba(20,108,120,.1);
+    }
+
+    textarea{ min-height:100px; resize:vertical; }
+
+    button{
+      padding:12px 18px;
+      border:none;
+      border-radius:12px;
+      font:inherit;
+      font-weight:bold;
+      cursor:pointer;
+      transition:.2s;
+      width:100%;
+    }
+
+    button.primary{
+      background:linear-gradient(135deg,var(--primary),#0f4c53);
+      color:white;
+    }
+
+    button.success{
+      background:linear-gradient(135deg,var(--success),#156a42);
+      color:white;
+    }
+
+    button.danger{
+      background:linear-gradient(135deg,var(--danger),#a63030);
+      color:white;
+    }
+
+    button.secondary{
+      background:linear-gradient(135deg,#d96846,#b64f31);
+      color:white;
+    }
+
+    button:hover{ transform:translateY(-2px); box-shadow:var(--shadow); }
+
+    .button-group{
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+      gap:12px;
+      margin-bottom:16px;
+    }
+
+    pre{
+      background:#1a1f24;
+      color:#d4f1f9;
+      padding:16px;
+      border-radius:12px;
+      overflow:auto;
+      max-height:250px;
+      margin:12px 0 0;
+      font-size:12px;
+      border:1px solid var(--line);
+    }
+
+    .nodes-list{
+      display:grid;
+      gap:12px;
+      margin-top:16px;
+    }
+
+    .node{
+      padding:14px;
+      border-radius:12px;
+      background:rgba(20,108,120,.05);
+      border-left:4px solid var(--primary);
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+    }
+
+    .node-info{ flex:1; }
+    .node-status{ text-align:right; font-weight:bold; }
+
+    .status-badge{
+      padding:6px 12px;
+      border-radius:20px;
+      font-size:12px;
+      font-weight:bold;
+      margin-top:6px;
+    }
+
+    .status-up{
+      background:rgba(29,143,87,.15);
+      color:var(--success);
+    }
+
+    .status-down{
+      background:rgba(201,75,75,.15);
+      color:var(--danger);
+    }
+
+    .tabs{
+      display:flex;
+      gap:8px;
+      margin-bottom:20px;
+      border-bottom:2px solid var(--line);
+    }
+
+    .tab{
+      padding:12px 18px;
+      border:none;
+      background:transparent;
+      color:var(--muted);
+      cursor:pointer;
+      font-weight:bold;
+      border-bottom:3px solid transparent;
+      transition:.2s;
+    }
+
+    .tab.active{
+      color:var(--primary);
+      border-bottom-color:var(--primary);
+    }
+
+    .tab-content{ display:none; }
+    .tab-content.active{ display:block; }
+
+    .logs{
+      background:#1a1f24;
+      color:#d4f1f9;
+      padding:16px;
+      border-radius:12px;
+      max-height:300px;
+      overflow:auto;
+      font-size:12px;
+      border:1px solid var(--line);
+      line-height:1.5;
+    }
+
+    .architecture-box{
+      background:rgba(20,108,120,.05);
+      border:2px dashed var(--primary);
+      padding:24px;
+      border-radius:12px;
+      text-align:center;
+      line-height:2.2;
+      font-size:14px;
+      color:var(--ink);
+    }
+
+    .form-row{
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+      gap:12px;
+    }
+
+    .form-row input{ margin-bottom:0; }
+
+    .chips{
+      display:flex;
+      flex-wrap:wrap;
+      gap:10px;
+      margin-top:16px;
+    }
+
+    .chip{
+      padding:8px 14px;
+      border-radius:20px;
+      background:rgba(20,108,120,.1);
+      border:1px solid rgba(20,108,120,.2);
+      font-size:13px;
+      color:var(--ink);
+    }
+
+    @media(max-width:1000px){
+      .section-grid{
+        grid-template-columns:1fr;
+      }
+      h1{ font-size:36px; }
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <div class="header">
+    <h1>DistDB - Distributed Database System</h1>
+    <p class="subtitle">Building a Distributed Database Using Go | Master: Create/Drop DB | Workers: Insert/Update/Delete/Select | Replication & Fault Tolerance</p>
+  </div>
+
+  <div class="status-grid">
+    <div class="panel stat">
+      <p class="stat-number" id="workersCount">0</p>
+      <p class="stat-label">Total Workers</p>
+    </div>
+    <div class="panel stat">
+      <p class="stat-number" id="healthyCount">0</p>
+      <p class="stat-label">Healthy Nodes</p>
+    </div>
+    <div class="panel stat">
+      <p class="stat-number" id="replicationCount">0</p>
+      <p class="stat-label">Replication Events</p>
+    </div>
+    <div class="panel stat">
+      <p class="stat-number" id="mapTasks">0</p>
+      <p class="stat-label">MapReduce Tasks</p>
+    </div>
+  </div>
+
+  <div class="section-grid">
+    <div class="panel section">
+      <h2>📊 Cluster Status</h2>
+      <p id="clusterMeta">Loading cluster information...</p>
+      <div class="nodes-list" id="nodes"></div>
+    </div>
+
+    <div class="panel section">
+      <h2>🏗️ System Architecture</h2>
+      <div class="architecture-box">
+        Client<br>↓<br>
+        <strong>API Gateway</strong> (8000)<br>↓<br>
+        <strong>Master Node</strong> (8001)<br>↙ ↓ ↘<br>
+        Worker1 (8003) | Worker2 (8004) | Worker3 (8005)<br>↓<br>
+        <strong>Reducer</strong> (8002)<br>↓<br>
+        Bonus: Python (8091) + Node.js (8092)
+      </div>
+      <div class="chips">
+        <div class="chip">✓ Go Master</div>
+        <div class="chip">✓ Multiple Workers</div>
+        <div class="chip">✓ Replication</div>
+        <div class="chip">✓ Fault Tolerance</div>
+        <div class="chip">✓ MapReduce</div>
+        <div class="chip">✓ Python + Node Workers</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel section">
+    <h2>💾 Database Management</h2>
+    <div class="section-grid">
+      <div>
+        <h3>Create Database</h3>
+        <input id="dbName" placeholder="Database name" value="library_db">
+        <button class="primary" onclick="createDatabase()">Create Database</button>
+        <pre id="dbOut"></pre>
+      </div>
+
+      <div>
+        <h3>Drop Database</h3>
+        <input id="dbDropName" placeholder="Database name to drop" value="library_db">
+        <button class="danger" onclick="dropDatabase()">Drop Database</button>
+        <pre id="dbDropOut"></pre>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel section">
+    <h2>📋 Table Management</h2>
+    <div class="section-grid">
+      <div>
+        <h3>Create Table</h3>
+        <input id="tableDb" placeholder="Database" value="library_db">
+        <input id="tableName" placeholder="Table name" value="books">
+        <button class="primary" onclick="createTable()">Create Table</button>
+        <pre id="tableOut"></pre>
+      </div>
+
+      <div>
+        <h3>Drop Table</h3>
+        <input id="dropTableDb" placeholder="Database" value="library_db">
+        <input id="dropTableName" placeholder="Table name" value="books">
+        <button class="danger" onclick="dropTable()">Drop Table</button>
+        <pre id="dropTableOut"></pre>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel section">
+    <h2>📝 Data Operations</h2>
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab(event, 'insert-tab')">Insert</button>
+      <button class="tab" onclick="switchTab(event, 'update-tab')">Update</button>
+      <button class="tab" onclick="switchTab(event, 'delete-tab')">Delete</button>
+      <button class="tab" onclick="switchTab(event, 'select-tab')">Select</button>
+      <button class="tab" onclick="switchTab(event, 'search-tab')">Search</button>
+    </div>
+
+    <div id="insert-tab" class="tab-content active">
+      <h3>Insert Record</h3>
+      <input id="bookTitle" placeholder="Title" value="Distributed Systems">
+      <input id="bookAuthor" placeholder="Author" value="Tanenbaum">
+      <input id="bookCopies" placeholder="Copies" value="5" type="number">
+      <button class="success" onclick="insertRecord()">Insert Record</button>
+      <pre id="recordOut"></pre>
+    </div>
+
+    <div id="update-tab" class="tab-content">
+      <h3>Update Record</h3>
+      <input id="updateId" placeholder="Record ID" value="1" type="number">
+      <input id="updateTitle" placeholder="New Title" value="">
+      <input id="updateAuthor" placeholder="New Author" value="">
+      <input id="updateCopies" placeholder="New Copies" value="" type="number">
+      <button class="primary" onclick="updateRecord()">Update Record</button>
+      <pre id="updateOut"></pre>
+    </div>
+
+    <div id="delete-tab" class="tab-content">
+      <h3>Delete Record</h3>
+      <input id="deleteId" placeholder="Record ID" value="1" type="number">
+      <button class="danger" onclick="deleteRecord()">Delete Record</button>
+      <pre id="deleteOut"></pre>
+    </div>
+
+    <div id="select-tab" class="tab-content">
+      <h3>Select Records</h3>
+      <div class="form-row">
+        <input id="selectDb" placeholder="Database" value="library_db">
+        <input id="selectTable" placeholder="Table" value="books">
+      </div>
+      <input id="selectLimit" placeholder="Limit" value="10" type="number">
+      <button class="primary" onclick="selectRecords()">Fetch Records</button>
+      <pre id="selectOut"></pre>
+    </div>
+
+    <div id="search-tab" class="tab-content">
+      <h3>Search Records</h3>
+      <div class="form-row">
+        <input id="searchDb" placeholder="Database" value="library_db">
+        <input id="searchTable" placeholder="Table" value="books">
+      </div>
+      <div class="form-row">
+        <input id="searchColumn" placeholder="Column" value="author">
+        <input id="searchKeyword" placeholder="Search keyword" value="">
+      </div>
+      <button class="primary" onclick="searchRecords()">Search</button>
+      <pre id="searchOut"></pre>
+    </div>
+  </div>
+
+  <div class="section-grid">
+    <div class="panel section">
+      <h2>🔄 Replication Activity Log</h2>
+      <div class="logs" id="replicationLog">System logs will appear here...</div>
+    </div>
+
+    <div class="panel section">
+      <h2>⚡ Bonus Workers</h2>
+      <h3>Python & Node.js Analysis</h3>
+      <textarea id="bonusText" placeholder="Enter text for analysis...">Go master sends text to Python and Node.js workers for distributed analysis.</textarea>
+      <button class="secondary" onclick="runBonus()">Run Bonus Analysis</button>
+      <pre id="bonusOut"></pre>
+    </div>
+  </div>
+
+  <div class="panel section">
+    <h2>🎯 MapReduce - Word Count</h2>
+    <div class="form-row">
+      <input id="mapFile" placeholder="File path" value="samples/books.txt">
+      <input id="mapChunks" placeholder="Chunk lines" value="2" type="number">
+    </div>
+    <button class="secondary" onclick="runMapReduce()">Run MapReduce Task</button>
+    <pre id="mapOut"></pre>
+    <br>
+  </div>
+
+</div>
+
+<script>
+let replicationCounter = 0;
+let mapReduceCounter = 0;
+
+function switchTab(e, tabId) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  e.target.classList.add('active');
+  document.getElementById(tabId).classList.add('active');
+}
+
+async function call(url, options = {}) {
+  const response = await fetch(url, {
+    headers: {
+      "Content-Type": "application/json",
+      ...(options.headers || {})
+    },
+    ...options
+  });
+  const text = await response.text();
+  try {
+    return JSON.parse(text);
+  } catch {
+    return { raw: text, status: response.status };
+  }
+}
+
+function show(id, payload) {
+  document.getElementById(id).textContent = JSON.stringify(payload, null, 2);
+}
+
+function addLog(message) {
+  const log = document.getElementById("replicationLog");
+  log.textContent += `[${new Date().toLocaleTimeString()}] ${message}\n`;
+  log.scrollTop = log.scrollHeight;
+}
+
+async function refreshCluster() {
+  const payload = await call("/api/v1/cluster/status");
+  document.getElementById("clusterMeta").textContent = 
+    `Master: ${payload.master_id} | Role: ${payload.role} | Peers: ${payload.peers?.length || 0}`;
+  
+  const nodes = document.getElementById("nodes");
+  nodes.innerHTML = "";
+  let healthy = 0;
+
+  (payload.peers || []).forEach(peer => {
+    const up = (peer.status || "").startsWith("up");
+    if (up) healthy++;
+    
+    const div = document.createElement("div");
+    div.className = "node";
+    div.innerHTML = `
+      <div class="node-info">
+        <strong>${peer.id}</strong><br>
+        <small style="color:var(--muted)">${peer.url}</small>
+      </div>
+      <div class="node-status">
+        ${peer.role}<br>
+        <span class="status-badge ${up ? 'status-up' : 'status-down'}">
+          ${up ? '🟢 ONLINE' : '🔴 OFFLINE'}
+        </span>
+      </div>
+    `;
+    nodes.appendChild(div);
+  });
+
+  document.getElementById("workersCount").textContent = payload.peers?.length || 0;
+  document.getElementById("healthyCount").textContent = healthy;
+}
+
+async function createDatabase() {
+  const dbName = document.getElementById("dbName").value;
+  const payload = await call("/api/v1/databases", {
+    method: "POST",
+    body: JSON.stringify({ name: dbName })
+  });
+  show("dbOut", payload);
+  addLog(`Database "${dbName}" created and replicated`);
+  replicationCounter++;
+  document.getElementById("replicationCount").textContent = replicationCounter;
+  refreshCluster();
+}
+
+async function dropDatabase() {
+  const dbName = document.getElementById("dbDropName").value;
+  const payload = await call("/api/v1/databases", {
+    method: "DELETE",
+    body: JSON.stringify({ name: dbName })
+  });
+  show("dbDropOut", payload);
+  addLog(`Database "${dbName}" dropped (Master only)`);
+  refreshCluster();
+}
+
+async function createTable() {
+  const tableName = document.getElementById("tableName").value;
+  const payload = await call("/api/v1/tables", {
+    method: "POST",
+    body: JSON.stringify({
+      database: document.getElementById("tableDb").value,
+      table: tableName,
+      columns: [
+        { name: "id", type: "INT", nullable: false, primary_key: true, auto_increment: true },
+        { name: "title", type: "VARCHAR(255)", nullable: false },
+        { name: "author", type: "VARCHAR(255)", nullable: false },
+        { name: "copies", type: "INT", nullable: false }
+      ]
+    }
+  )});
+  show("tableOut", payload);
+  addLog(`Table "${tableName}" created and replicated`);
+  replicationCounter++;
+  document.getElementById("replicationCount").textContent = replicationCounter;
+}
+
+async function dropTable() {
+  const dbName = document.getElementById("dropTableDb").value;
+  const tableName = document.getElementById("dropTableName").value;
+  const payload = await call("/api/v1/tables", {
+    method: "DELETE",
+    body: JSON.stringify({ database: dbName, table: tableName })
+  });
+  show("dropTableOut", payload);
+  addLog(`Table "${tableName}" dropped (Master only)`);
+}
+
+async function insertRecord() {
+  const payload = await call("/api/v1/records", {
+    method: "POST",
+    body: JSON.stringify({
+      database: "library_db",
+      table: "books",
+      values: {
+        title: document.getElementById("bookTitle").value,
+        author: document.getElementById("bookAuthor").value,
+        copies: Number(document.getElementById("bookCopies").value)
+      }
+    })
+  });
+  show("recordOut", payload);
+  addLog("Record inserted and replicated to primary + replica workers");
+  replicationCounter++;
+  document.getElementById("replicationCount").textContent = replicationCounter;
+}
+
+async function updateRecord() {
+  const id = Number(document.getElementById("updateId").value);
+  const payload = await call("/api/v1/records", {
+    method: "PUT",
+    body: JSON.stringify({
+      database: "library_db",
+      table: "books",
+      id: id,
+      values: {
+        title: document.getElementById("updateTitle").value || undefined,
+        author: document.getElementById("updateAuthor").value || undefined,
+        copies: document.getElementById("updateCopies").value ? Number(document.getElementById("updateCopies").value) : undefined
+      }
+    })
+  });
+  show("updateOut", payload);
+  addLog(`Record ${id} updated and replicated`);
+  replicationCounter++;
+  document.getElementById("replicationCount").textContent = replicationCounter;
+}
+
+async function deleteRecord() {
+  const id = Number(document.getElementById("deleteId").value);
+  const payload = await call("/api/v1/records", {
+    method: "DELETE",
+    body: JSON.stringify({
+      database: "library_db",
+      table: "books",
+      id: id
+    })
+  });
+  show("deleteOut", payload);
+  addLog(`Record ${id} deleted from all replicas`);
+  replicationCounter++;
+  document.getElementById("replicationCount").textContent = replicationCounter;
+}
+
+async function selectRecords() {
+  const db = document.getElementById("selectDb").value;
+  const table = document.getElementById("selectTable").value;
+  const limit = document.getElementById("selectLimit").value;
+  const payload = await call(`/api/v1/records?database=${db}&table=${table}&limit=${limit}`);
+  show("selectOut", payload);
+  addLog(`Selected records from ${db}.${table}`);
+}
+
+async function searchRecords() {
+  const db = document.getElementById("searchDb").value;
+  const table = document.getElementById("searchTable").value;
+  const column = document.getElementById("searchColumn").value;
+  const keyword = document.getElementById("searchKeyword").value;
+  const payload = await call(`/api/v1/search?database=${db}&table=${table}&column=${column}&keyword=${keyword}`);
+  show("searchOut", payload);
+  addLog(`Searched for "${keyword}" in ${column}`);
+}
+
+async function runBonus() {
+  const payload = await call("/api/v1/bonus/analyze", {
+    method: "POST",
+    body: JSON.stringify({
+      text: document.getElementById("bonusText").value
+    })
+  });
+  show("bonusOut", payload);
+  addLog("Bonus task sent to Python (8091) and Node.js (8092) workers concurrently");
+}
+
+async function runMapReduce() {
+  const payload = await call("/api/v1/tasks/map-reduce/word-count", {
+    method: "POST",
+    body: JSON.stringify({
+      file_path: document.getElementById("mapFile").value,
+      chunk_lines: Number(document.getElementById("mapChunks").value)
+    })
+  });
+  const counts = payload.counts || {};
+  const sorted = Object.entries(counts)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 20);
+  document.getElementById("mapOut").textContent = 
+    sorted.map(x => `${x[0]} : ${x[1]}`).join("\n");
+  mapReduceCounter++;
+  document.getElementById("mapTasks").textContent = mapReduceCounter;
+  addLog("MapReduce executed: chunks distributed to workers, reducer merged results");
+}
+
+refreshCluster();
+setInterval(refreshCluster, 4000);
+</script>
+
+</body>
+</html>
